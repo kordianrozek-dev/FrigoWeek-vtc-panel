@@ -13,8 +13,12 @@
   section { display: none; padding: 2em; }
   section.active { display: block; }
   .card { background: white; padding: 1em; margin: 1em 0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);}
-  input, textarea, button { padding: 0.5em; margin: 0.5em 0; width: 100%; border-radius: 4px; border: 1px solid #ccc; }
+  input, textarea, button, select { padding: 0.5em; margin: 0.5em 0; width: 100%; border-radius: 4px; border: 1px solid #ccc; }
   button { cursor: pointer; background: #1abc9c; color: white; border: none; }
+  .hidden { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1em;}
+  th, td { border: 1px solid #ccc; padding: 0.5em; text-align: left;}
+  th { background: #eee; }
 </style>
 </head>
 <body>
@@ -27,6 +31,7 @@
   <button class="tab-btn active" data-tab="panel">Panel</button>
   <button class="tab-btn" data-tab="rozpiski">Rozpiski</button>
   <button class="tab-btn" data-tab="urlopy">Urlopy</button>
+  <button class="tab-btn" data-tab="admin">Admin</button>
 </nav>
 
 <section id="panel" class="active">
@@ -50,6 +55,21 @@
   <div id="urlopyOutput"></div>
 </section>
 
+<section id="admin">
+  <h2>Panel Administracyjny</h2>
+  <div id="loginDiv">
+    <input type="password" id="adminPass" placeholder="Wpisz hasło admina">
+    <button onclick="zalogujAdmin()">Zaloguj</button>
+  </div>
+  <div id="adminPanel" class="hidden">
+    <h3>Rozpiski tras</h3>
+    <div id="adminRozpiski"></div>
+    <h3>Urlopy</h3>
+    <div id="adminUrlopy"></div>
+    <button onclick="wylogujAdmin()">Wyloguj</button>
+  </div>
+</section>
+
 <script>
 const tabButtons = document.querySelectorAll('.tab-btn');
 const sections = document.querySelectorAll('section');
@@ -64,16 +84,15 @@ tabButtons.forEach(btn => {
 });
 
 // --- Symulacja API ---
+let dane = [
+  {kierowca: "Jan", start: "Warszawa", koniec: "Kraków", km: 300, paliwo: 60},
+  {kierowca: "Anna", start: "Poznań", koniec: "Gdańsk", km: 400, paliwo: 80}
+];
+
 function pobierzDane() {
   const api = document.getElementById('apiInput').value;
   if(!api) { alert('Wklej link API!'); return; }
-  
-  // Symulacja danych
-  const dane = [
-    {kierowca: "Jan", start: "Warszawa", koniec: "Kraków", km: 300, paliwo: 60},
-    {kierowca: "Anna", start: "Poznań", koniec: "Gdańsk", km: 400, paliwo: 80}
-  ];
-  
+
   const output = dane.map(d => 
     `<div class="card">
       <strong>${d.kierowca}</strong><br>
@@ -89,22 +108,17 @@ function pobierzDane() {
 // --- Rozpiski tras ---
 const kierowcy = ["Jan", "Anna", "Piotr", "Kasia"];
 function generujRozpiski() {
-  const output = kierowcy.map(k => {
+  dane = kierowcy.map(k => {
     const start = ["Warszawa","Kraków","Poznań","Gdańsk"];
     const koniec = ["Wrocław","Lublin","Szczecin","Katowice"];
     const startCity = start[Math.floor(Math.random()*start.length)];
     const endCity = koniec[Math.floor(Math.random()*koniec.length)];
     const km = Math.floor(Math.random()*500)+100;
     const paliwo = Math.floor(km/5);
-    return `<div class="card">
-      <strong>${k}</strong><br>
-      Start: ${startCity}<br>
-      Koniec: ${endCity}<br>
-      km: ${km}<br>
-      Paliwo: ${paliwo} L
-    </div>`;
-  }).join('');
-  document.getElementById('rozpiskiOutput').innerHTML = output;
+    return {kierowca: k, start: startCity, koniec: endCity, km, paliwo};
+  });
+
+  wyswietlRozpiski();
 }
 
 // --- Urlopy ---
@@ -122,6 +136,71 @@ function dodajUrlop() {
 function wyswietlUrlopy() {
   const output = urlopy.map(u => `<div class="card"><strong>${u.kierowca}</strong>: ${u.powod}</div>`).join('');
   document.getElementById('urlopyOutput').innerHTML = output;
+}
+
+// --- Wyświetlanie w admin ---
+function wyswietlRozpiski() {
+  const output = dane.map((d,i) => `
+    <table>
+      <tr><th>Kierowca</th><th>Start</th><th>Koniec</th><th>km</th><th>Paliwo</th><th>Akcje</th></tr>
+      <tr>
+        <td>${d.kierowca}</td>
+        <td><input value="${d.start}" onchange="edytujRozpiske(${i}, 'start', this.value)"></td>
+        <td><input value="${d.koniec}" onchange="edytujRozpiske(${i}, 'koniec', this.value)"></td>
+        <td><input value="${d.km}" type="number" onchange="edytujRozpiske(${i}, 'km', this.value)"></td>
+        <td><input value="${d.paliwo}" type="number" onchange="edytujRozpiske(${i}, 'paliwo', this.value)"></td>
+        <td><button onclick="usunRozpiske(${i})">Usuń</button></td>
+      </tr>
+    </table>
+  `).join('');
+  document.getElementById('adminRozpiski').innerHTML = output;
+  pobierzDane();
+}
+
+function wyswietlUrlopyAdmin() {
+  const output = urlopy.map((u,i) => `
+    <div class="card">
+      <strong>${u.kierowca}</strong>: ${u.powod} 
+      <button onclick="usunUrlop(${i})">Usuń</button>
+    </div>
+  `).join('');
+  document.getElementById('adminUrlopy').innerHTML = output;
+}
+
+function edytujRozpiske(i, pole, wartosc) {
+  if(pole === 'km' || pole === 'paliwo') wartosc = Number(wartosc);
+  dane[i][pole] = wartosc;
+  wyswietlRozpiski();
+}
+
+function usunRozpiske(i) {
+  dane.splice(i,1);
+  wyswietlRozpiski();
+}
+
+function usunUrlop(i) {
+  urlopy.splice(i,1);
+  wyswietlUrlopy();
+  wyswietlUrlopyAdmin();
+}
+
+// --- Logowanie admin ---
+function zalogujAdmin() {
+  const haslo = document.getElementById('adminPass').value;
+  if(haslo === 'frigoweek') {
+    document.getElementById('loginDiv').classList.add('hidden');
+    document.getElementById('adminPanel').classList.remove('hidden');
+    wyswietlRozpiski();
+    wyswietlUrlopyAdmin();
+  } else {
+    alert('Błędne hasło!');
+  }
+}
+
+function wylogujAdmin() {
+  document.getElementById('adminPass').value = '';
+  document.getElementById('loginDiv').classList.remove('hidden');
+  document.getElementById('adminPanel').classList.add('hidden');
 }
 
 // --- Automatyczne odświeżanie rozpiski co 2 tygodnie (symulacja co 10 sekund) ---
