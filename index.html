@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel VTC TrucksBook</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; }
+  header { background: #2c3e50; color: white; padding: 1em; text-align: center; }
+  nav { display: flex; justify-content: center; background: #34495e; }
+  nav button { background: none; border: none; color: white; padding: 1em; cursor: pointer; font-size: 1em; }
+  nav button.active { background: #1abc9c; }
+  section { display: none; padding: 2em; }
+  section.active { display: block; }
+  .card { background: white; padding: 1em; margin: 1em 0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);}
+  input, textarea, button { padding: 0.5em; margin: 0.5em 0; width: 100%; border-radius: 4px; border: 1px solid #ccc; }
+  button { cursor: pointer; background: #1abc9c; color: white; border: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Panel VTC TrucksBook</h1>
+</header>
+
+<nav>
+  <button class="tab-btn active" data-tab="panel">Panel</button>
+  <button class="tab-btn" data-tab="rozpiski">Rozpiski</button>
+  <button class="tab-btn" data-tab="urlopy">Urlopy</button>
+</nav>
+
+<section id="panel" class="active">
+  <h2>Panel API</h2>
+  <input type="text" id="apiInput" placeholder="Wklej link API TrucksBook">
+  <button onclick="pobierzDane()">Pobierz dane</button>
+  <div id="daneOutput"></div>
+</section>
+
+<section id="rozpiski">
+  <h2>Rozpiski tras</h2>
+  <button onclick="generujRozpiski()">Odśwież rozpiski</button>
+  <div id="rozpiskiOutput"></div>
+</section>
+
+<section id="urlopy">
+  <h2>Urlopy kierowców</h2>
+  <input type="text" id="kierowca" placeholder="Imię kierowcy">
+  <textarea id="powod" placeholder="Powód urlopu / daty"></textarea>
+  <button onclick="dodajUrlop()">Dodaj urlop</button>
+  <div id="urlopyOutput"></div>
+</section>
+
+<script>
+const tabButtons = document.querySelectorAll('.tab-btn');
+const sections = document.querySelectorAll('section');
+
+tabButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    tabButtons.forEach(b => b.classList.remove('active'));
+    sections.forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// --- Symulacja API ---
+function pobierzDane() {
+  const api = document.getElementById('apiInput').value;
+  if(!api) { alert('Wklej link API!'); return; }
+  
+  // Symulacja danych
+  const dane = [
+    {kierowca: "Jan", start: "Warszawa", koniec: "Kraków", km: 300, paliwo: 60},
+    {kierowca: "Anna", start: "Poznań", koniec: "Gdańsk", km: 400, paliwo: 80}
+  ];
+  
+  const output = dane.map(d => 
+    `<div class="card">
+      <strong>${d.kierowca}</strong><br>
+      Start: ${d.start}<br>
+      Koniec: ${d.koniec}<br>
+      Przejechane km: ${d.km}<br>
+      Spalanie paliwa: ${d.paliwo} L
+    </div>`).join('');
+    
+  document.getElementById('daneOutput').innerHTML = output;
+}
+
+// --- Rozpiski tras ---
+const kierowcy = ["Jan", "Anna", "Piotr", "Kasia"];
+function generujRozpiski() {
+  const output = kierowcy.map(k => {
+    const start = ["Warszawa","Kraków","Poznań","Gdańsk"];
+    const koniec = ["Wrocław","Lublin","Szczecin","Katowice"];
+    const startCity = start[Math.floor(Math.random()*start.length)];
+    const endCity = koniec[Math.floor(Math.random()*koniec.length)];
+    const km = Math.floor(Math.random()*500)+100;
+    const paliwo = Math.floor(km/5);
+    return `<div class="card">
+      <strong>${k}</strong><br>
+      Start: ${startCity}<br>
+      Koniec: ${endCity}<br>
+      km: ${km}<br>
+      Paliwo: ${paliwo} L
+    </div>`;
+  }).join('');
+  document.getElementById('rozpiskiOutput').innerHTML = output;
+}
+
+// --- Urlopy ---
+let urlopy = [];
+function dodajUrlop() {
+  const kier = document.getElementById('kierowca').value;
+  const powod = document.getElementById('powod').value;
+  if(!kier || !powod) { alert('Wypełnij oba pola!'); return; }
+  urlopy.push({kierowca: kier, powod: powod});
+  wyswietlUrlopy();
+  document.getElementById('kierowca').value = '';
+  document.getElementById('powod').value = '';
+}
+
+function wyswietlUrlopy() {
+  const output = urlopy.map(u => `<div class="card"><strong>${u.kierowca}</strong>: ${u.powod}</div>`).join('');
+  document.getElementById('urlopyOutput').innerHTML = output;
+}
+
+// --- Automatyczne odświeżanie rozpiski co 2 tygodnie (symulacja co 10 sekund) ---
+setInterval(generujRozpiski, 10000);
+
+</script>
+</body>
+</html>
